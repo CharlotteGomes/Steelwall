@@ -19,7 +19,7 @@ MonoBehaviour:
   reaction: 1
   effects: []
   modifiers: []
-  pos: 0100000002000000
+  pos: 00000000
   use_pos: 0000000001000000
   acc_base: 97
   crit_mod: 5

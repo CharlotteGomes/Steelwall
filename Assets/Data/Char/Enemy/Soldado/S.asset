@@ -14,6 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EnemyBehaviourSO
   behaviour:
   - {fileID: 11400000, guid: 2ac322a0d38b3ca42a692b0a824110b9, type: 2}
+  - {fileID: 11400000, guid: 2ac322a0d38b3ca42a692b0a824110b9, type: 2}
+  - {fileID: 11400000, guid: 2ac322a0d38b3ca42a692b0a824110b9, type: 2}
   - {fileID: 11400000, guid: 988c82fe2b0bc8c4c8e187fe77ef85eb, type: 2}
   - {fileID: 11400000, guid: e860bf4be8d736440acdb64d3ff7f359, type: 2}
   conditional: []

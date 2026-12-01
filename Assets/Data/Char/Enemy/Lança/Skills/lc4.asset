@@ -23,7 +23,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 6436a7bd65946f0408d64c8bfa313830, type: 2}
   - {fileID: 11400000, guid: 2313cae223301df4186db98371df60cc, type: 2}
   modifiers: []
-  pos: 00000000010000000200000003000000
+  pos: 00000000
   use_pos: 0000000001000000
   acc_base: 90
   crit_mod: 5

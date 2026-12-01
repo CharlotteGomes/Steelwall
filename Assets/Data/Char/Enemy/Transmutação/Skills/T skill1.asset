@@ -20,7 +20,7 @@ MonoBehaviour:
   effects:
   - {fileID: 11400000, guid: 76a673b2506fd4e42a0154720a961143, type: 2}
   modifiers: []
-  pos: 0000000001000000
+  pos: 00000000
   use_pos: 0000000001000000
   acc_base: 100
   crit_mod: 0

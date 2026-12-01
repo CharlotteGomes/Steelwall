@@ -27,7 +27,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 8ea4d9cabd8df464499606ab7638fc86, type: 2}
   modifiers: []
   pos: 
-  use_pos: 0000000001000000
+  use_pos: 00000000
   acc_base: 100
   crit_mod: 0
   affect_enemy: 0

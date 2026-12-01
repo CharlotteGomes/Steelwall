@@ -666,9 +666,6 @@ public class BattleManager : MonoBehaviour
             if (character == null)
                 continue;
 
-            if (character is BattleTomb)
-                continue;
-
             if (!character.CheckAlive() &&
                 !deathInProgress.Contains(character))
             {
@@ -1061,31 +1058,80 @@ public class BattleManager : MonoBehaviour
 
         deathInProgress.Add(b);
 
-        bool wasEnemy = b is EnemyController;
-        int selfPosition = b.GetSelfPos();
+        // Descobre o lado e a posição consultando os slots reais.
+        // BattleTomb não é necessariamente um EnemyController ou PjController.
+        bool wasEnemy = enemy_slot.Contains(b);
+        bool wasTomb = b is BattleTomb;
+        int selfPosition = GetPosition(b);
+
+        // Mantém um fallback para personagens que ainda tenham contexto,
+        // mas não estejam mais registrados nos arrays de slots.
+        if (selfPosition < 0)
+            selfPosition = b.GetSelfPos();
 
         InitiativeRemove(b);
         SlotRemove(b);
-
         HudRemoveCharInfo(b);
 
-        if (b is not BattleObjects)
+        // Personagens comuns deixam uma Tumba no lugar. Objetos e Tumbas não.
+        if (b is not BattleObjects && !wasTomb)
             SpawnTomb(wasEnemy, selfPosition);
 
-        SetContext();
-        SetAllPosition();
+        // Quando uma Tumba é destruída, fecha o espaço vazio aproximando
+        // os demais ocupantes do centro, sem alterar a ordem entre eles.
+        if (wasTomb)
+        {
+            BattleChar[] sideSlots = wasEnemy ? enemy_slot : pj_slot;
+            CompactSlots(sideSlots);
+        }
 
+        SetCharacterSpriteRender();
+        SetContext();
+
+        // CharacterDeath agenda a destruição do GameObject. A movimentação
+        // é feita depois da remoção lógica e acompanha os slots já compactados.
         b.CharacterDeath();
 
-        hud.lifeManager.MoveBars();
+        yield return StartCoroutine(SyncVisualPositions());
+
+        if (hud != null && hud.lifeManager != null)
+            hud.lifeManager.MoveBars();
 
         deathInProgress.Remove(b);
 
         yield return null;
     }
 
+    /// <summary>
+    /// Remove espaços vazios entre os personagens de um lado da batalha.
+    /// O índice 0 é sempre o espaço mais próximo do centro da arena.
+    /// A ordem relativa dos personagens é preservada.
+    /// </summary>
+    void CompactSlots(BattleChar[] slots)
+    {
+        if (slots == null)
+            return;
+
+        List<BattleChar> occupants = slots
+            .Where(character => character != null)
+            .ToList();
+
+        for (int i = 0; i < slots.Length; i++)
+        {
+            slots[i] = i < occupants.Count
+                ? occupants[i]
+                : null;
+        }
+    }
+
     void SpawnTomb(bool wasEnemy, int position)
     {
+        if (tomb_prefab == null)
+        {
+            Debug.LogError("BattleManager: Prefab da Tumba não foi configurado!");
+            return;
+        }
+
         GameObject tombObject = Instantiate(tomb_prefab);
 
         BattleTomb tomb = tombObject.GetComponent<BattleTomb>();
@@ -1097,20 +1143,43 @@ public class BattleManager : MonoBehaviour
             return;
         }
 
-        hud.lifeManager.IndividualSpawn(tomb);
-        hud.statusBarManager.CreateStatusBar(tomb);
-
         BattleChar[] slots = wasEnemy ? enemy_slot : pj_slot;
 
+        if (slots == null || slots.Length == 0)
+        {
+            Debug.LogError("BattleManager: Não existem slots disponíveis para posicionar a Tumba!");
+            Destroy(tombObject);
+            return;
+        }
+
+        // Prioriza o mesmo slot ocupado pelo personagem que morreu.
         position = Mathf.Clamp(position, 0, slots.Length - 1);
 
+        // Caso esse slot tenha sido ocupado nesse intervalo, procura outro vazio.
         if (slots[position] != null)
             position = System.Array.IndexOf(slots, null);
 
-        if (position >= 0)
-            slots[position] = tomb;
-        else
+        if (position < 0)
+        {
+            Debug.LogWarning("BattleManager: Não há slot livre para posicionar a Tumba.");
             Destroy(tombObject);
+            return;
+        }
+
+        // Registra a Tumba no lado correto ANTES de calcular a posição.
+        // GetWorldPos identifica o lado verificando em qual array ela está.
+        slots[position] = tomb;
+        tomb.transform.position = GetWorldPos(position, tomb);
+
+        // A HUD é criada somente depois que a Tumba já está no lugar correto.
+        if (hud != null)
+        {
+            if (hud.lifeManager != null)
+                hud.lifeManager.IndividualSpawn(tomb);
+
+            if (hud.statusBarManager != null)
+                hud.statusBarManager.CreateStatusBar(tomb);
+        }
     }
 
     // =========================================================

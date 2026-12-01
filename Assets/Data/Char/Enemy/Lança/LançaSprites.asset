@@ -12,6 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4f25ae167da133e4fbcec3907c264d40, type: 3}
   m_Name: "Lan\xE7aSprites"
   m_EditorClassIdentifier: Assembly-CSharp::CharacterSpriteSO
-  idle: {fileID: 3368724758098866525, guid: d7d5b0b25e8bd06499520caa06765e25, type: 3}
-  hurt: {fileID: -2124622028971895814, guid: 8304b13b9436eb544be97bd9ad9007da, type: 3}
-  buff: {fileID: -1337553829370455850, guid: e26dbe9c84bc53e4abbb367132101fb6, type: 3}
+  idle: {fileID: -8458180206720449807, guid: 4d827591176dc0941aaabaf337f0c6fd, type: 3}
+  hurt: {fileID: 8492022126324584453, guid: 86bf59b91743f214db9f7e2e17b7d46c, type: 3}
+  buff: {fileID: -3399168744859302848, guid: 1a282eb0a67d2a5448758bd84d9f5231, type: 3}
