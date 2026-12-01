@@ -7,7 +7,10 @@ EditorBuildSettings:
   m_Scenes:
   - enabled: 0
     path: Assets/Scenes/Tusho.unity
-    guid: 8c9cfa26abfee488c85f1582747f6a02
+    guid: 27c04a3b560921b4c83211291f37b1b7
+  - enabled: 1
+    path: Assets/Scenes/BaseMap.unity
+    guid: b3b43cd84c129f048a7444564403dba1
   - enabled: 1
     path: Assets/Scenes/CombatScene.unity
     guid: 439a91e2b7713e4408ffe61c9e70d84f
