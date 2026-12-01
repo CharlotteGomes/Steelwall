@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 45d7d4bb2d4ace2438d3b000cc197d4e, type: 3}
+  m_Name: lc4
+  m_EditorClassIdentifier: Assembly-CSharp::SkillSO
+  Name: "Aproxima\xE7\xE3o Repentina"
+  Description: 'Causa 65% de dano
+
+    Aplica <sprite name="moveback''>'
+  icon: {fileID: 8614319688527396397, guid: ff028b82718110547a8395c865e0aad0, type: 3}
+  anim: {fileID: 3563650174261740810, guid: a88d33aed68113a4b92d82d5e1ffdfa1, type: 3}
+  reaction: 1
+  effects:
+  - {fileID: 11400000, guid: 6436a7bd65946f0408d64c8bfa313830, type: 2}
+  - {fileID: 11400000, guid: 2313cae223301df4186db98371df60cc, type: 2}
+  modifiers: []
+  pos: 00000000010000000200000003000000
+  use_pos: 0000000001000000
+  acc_base: 90
+  crit_mod: 5
+  affect_enemy: 1
+  chose: 1
+  self: 0
+  can_dodge: 1
+  can_miss: 1
+  can_crit: 1

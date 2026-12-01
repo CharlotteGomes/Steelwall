@@ -226,5 +226,37 @@ public class PjController : BattleChar
         step = TurnStep.ChooseSkill;
         SelectSkill(0);
     }
-        #endregion
+    #endregion
+
+    public void IncreaseAllStats(float percentage)
+    {
+        foreach (StatType stat in Enum.GetValues(typeof(StatType)))
+        {
+            if (stat == StatType.LIFE_CURRENT || stat == StatType.NOONE)
+                continue;
+
+            ModifyStat(stat, percentage);
+        }
+
+        Debug.Log($"{name} recebeu aumento de {percentage * 100}% em todos os atributos!");
+    }
+
+    public void RewardFullHealAndCleanse()
+    {
+        HealInfo info = new HealInfo(this, this, 99999);
+        ReceiveHeal(info);
+    }
+
+    public void RewardHealAndBuff()
+    {
+        HealInfo info = new HealInfo(
+            this,
+            this,
+            GetStat(StatType.LIFE_MAX) / 4
+        );
+
+        ReceiveHeal(info);
+
+        IncreaseAllStats(0.1f);
+    }
 }

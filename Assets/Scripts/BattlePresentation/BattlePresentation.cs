@@ -25,7 +25,7 @@ public class BattlePresentation : MonoBehaviour
         SetOriginalPos(result, originalPositions);
         float angle = result.attacker is PjController ? 3.5f : -3.5f;
         StartCoroutine(RotateCamera(1.2f, angle));
-        StartCoroutine(CameraZoom(1.2f, originalCameraSize, 6f, .33f));
+        StartCoroutine(CameraZoom(1.2f, originalCameraSize, 6.5f, .33f));
         StartCoroutine(CharSize(result, 1.5f));
         StartCoroutine(SpriteChange(result, result.skill.anim, result.skill.reaction));
         StartCoroutine(CameraFacing(result, 1.2f));

@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ee0534784be434c4a83d190a9c7b7aff, type: 3}
+  m_Name: Encounter3
+  m_EditorClassIdentifier: Assembly-CSharp::EncounterSO
+  enemies:
+  - {fileID: 11400000, guid: 8352e085b7a27e847ba31876d29aebd9, type: 2}
+  - {fileID: 11400000, guid: 8a4f46d4c0e488744bce85ef183e6d7a, type: 2}
+  - {fileID: 11400000, guid: 49f29ddd1180df641bb948092fdcbc5a, type: 2}
+  - {fileID: 11400000, guid: 527fc9db6c0dccc468590bed8fbf6a54, type: 2}

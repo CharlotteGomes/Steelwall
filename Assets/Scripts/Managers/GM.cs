@@ -16,7 +16,6 @@ public class GM : MonoBehaviour
         }
 
         instance = this;
-        DontDestroyOnLoad(gameObject); //Permanent Obj
     }
 
     void Start()

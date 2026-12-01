@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 45d7d4bb2d4ace2438d3b000cc197d4e, type: 3}
+  m_Name: SkillSO 1
+  m_EditorClassIdentifier: Assembly-CSharp::SkillSO
+  Name: 
+  Description: 
+  icon: {fileID: 0}
+  anim: {fileID: 3862484833001198044, guid: 7367c6ac41fe3774e9c811a2acb5ca25, type: 3}
+  reaction: 0
+  effects:
+  - {fileID: 11400000, guid: 554432d104e2a594cbbfc28b4cd0610b, type: 2}
+  - {fileID: 11400000, guid: eba1be770aef3ae4bbca95ac65d7bcc7, type: 2}
+  - {fileID: 11400000, guid: 626dbf45ea5b3804ebca3bc431ff00d3, type: 2}
+  modifiers: []
+  pos: 00000000
+  use_pos: 000000000100000002000000
+  acc_base: 100
+  crit_mod: 0
+  affect_enemy: 1
+  chose: 0
+  self: 1
+  can_dodge: 1
+  can_miss: 1
+  can_crit: 1

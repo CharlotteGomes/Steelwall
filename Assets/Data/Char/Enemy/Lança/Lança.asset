@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8df9752366abf6549a6c508d9fea2f4b, type: 3}
+  m_Name: "Lan\xE7a"
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyBehaviourSO
+  behaviour:
+  - {fileID: 11400000, guid: 6a359f6744911ba4a9210a5f67364932, type: 2}
+  - {fileID: 11400000, guid: 6a359f6744911ba4a9210a5f67364932, type: 2}
+  - {fileID: 11400000, guid: eed8eb2cfe37bab4da11f89fbb6d8a4a, type: 2}
+  - {fileID: 11400000, guid: 6a359f6744911ba4a9210a5f67364932, type: 2}
+  - {fileID: 11400000, guid: f744383be54bea34184c588f95b2a5f5, type: 2}
+  - {fileID: 11400000, guid: f744383be54bea34184c588f95b2a5f5, type: 2}
+  - {fileID: 11400000, guid: 80c441c700b704841b71eb4ae90ae4f1, type: 2}
+  conditional: []

@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 45d7d4bb2d4ace2438d3b000cc197d4e, type: 3}
+  m_Name: Sv4
+  m_EditorClassIdentifier: Assembly-CSharp::SkillSO
+  Name: "Olho de H\xF3rus"
+  Description: 'Aplica em si mesmo 2 acumulos de <sprite name="crit">
+
+    <sprite
+    name="moveback"> 1'
+  icon: {fileID: 8614319688527396397, guid: c8c1752f06ab23b4a8ae3f9a29baaa3e, type: 3}
+  anim: {fileID: 591842816256969813, guid: 5a5e68667c454a444ba69ef3a51bcc46, type: 3}
+  reaction: 2
+  effects:
+  - {fileID: 11400000, guid: eba1be770aef3ae4bbca95ac65d7bcc7, type: 2}
+  - {fileID: 11400000, guid: 25a5240dabae53a44a9bf38a516c74ea, type: 2}
+  modifiers: []
+  pos: 
+  use_pos: 010000000200000003000000
+  acc_base: 100
+  crit_mod: 0
+  affect_enemy: 0
+  chose: 0
+  self: 1
+  can_dodge: 0
+  can_miss: 0
+  can_crit: 0

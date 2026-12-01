@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 45d7d4bb2d4ace2438d3b000cc197d4e, type: 3}
+  m_Name: Sv2
+  m_EditorClassIdentifier: Assembly-CSharp::SkillSO
+  Name: Ferroada do Deserto
+  Description: 'Aplica <sprite name="poison"> 3
+
+    Aplica <sprite name="bleed">
+    2
+
+    <sprite name="move"> 1 '
+  icon: {fileID: 2918289801752941239, guid: ba0041c1358d1b24aa010db5c9d1ee49, type: 3}
+  anim: {fileID: 8109616582040178200, guid: 445531ac38ea96b489374b937592fe96, type: 3}
+  reaction: 1
+  effects:
+  - {fileID: 11400000, guid: 100a3dab71b960144945e9524724e50a, type: 2}
+  - {fileID: 11400000, guid: 7d2e082f643a5b14880b889b7758ca84, type: 2}
+  - {fileID: 11400000, guid: 4831c328aa5c1aa42a94580b670f0ed5, type: 2}
+  modifiers: []
+  pos: 0100000002000000
+  use_pos: 0100000002000000
+  acc_base: 100
+  crit_mod: 5
+  affect_enemy: 1
+  chose: 1
+  self: 0
+  can_dodge: 1
+  can_miss: 1
+  can_crit: 1

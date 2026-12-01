@@ -1,10 +1,13 @@
+
 using System.Linq;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
-using NUnit.Framework.Constraints;
-using NUnit.Framework.Interfaces;
+using UnityEngine.UI;
+using UnityEngine.EventSystems;
+using UnityEngine.SceneManagement;
 using TMPro;
+
 public enum TurnStep
 {
     ChooseSkill,
@@ -18,204 +21,766 @@ public enum TurnStep
 
 public class BattleManager : MonoBehaviour
 {
-    
+    [Header("References")]
     public BattleHud hud;
     public BattlePresentation presentation;
     public CameraController camera_controller;
 
-    [SerializeField] List<BattleChar> initiative = new List<BattleChar>();
-    [SerializeField] GameObject pj_prefab, enemy_prefab, tomb_prefab;
+    [Header("Prefabs")]
+    [SerializeField] GameObject pj_prefab;
+    [SerializeField] GameObject enemy_prefab;
+    [SerializeField] GameObject tomb_prefab;
 
-    [SerializeField] List<BattleCharSO> pjs, enemy;
+    [Header("Battle Setup")]
+    [SerializeField] List<PJSO> pjs = new List<PJSO>();
+    [SerializeField] List<EncounterSO> encounters = new List<EncounterSO>();
 
+    [Header("Battle Slots")]
     [SerializeField] BattleChar[] pj_slot = new BattleChar[4];
     [SerializeField] BattleChar[] enemy_slot = new BattleChar[4];
-    [SerializeField] List<BattleChar> test = new List<BattleChar>();
+
+    [Header("Initiative")]
+    [SerializeField] List<BattleChar> initiative = new List<BattleChar>();
+    [SerializeField] int initiative_index = 0;
+
+    [Header("Wave Reward")]
+    [SerializeField] GameObject rewardPanel;
+    [SerializeField] Button fullHealCardButton;
+    [SerializeField] Button healAndBuffCardButton;
+
+    [Header("Defeat Screen")]
+    [SerializeField] GameObject defeatPanel;
+    [SerializeField] Button mainMenuButton;
+    [SerializeField] string mainMenuSceneName = "MainMenu";
+
+    [Header("UI")]
+    [SerializeField] TMP_Text turn_text;
+    [SerializeField] TMP_Text wave_text;
 
     public BattleChar current { get; private set; }
 
     public int turn { get; private set; } = 1;
-    public int wave { get; private set; } = 1;
-    [SerializeField] TMP_Text turn_text, wave_text;
+    public int wave { get; private set; } = 0;
 
-    [SerializeField] int initiative_index = 0;
-    private void Awake()
+    private bool playersInitialized;
+    private bool battleRunning;
+
+    private bool waitingForRewardChoice;
+    private bool rewardChoiceMade;
+    private int selectedReward = -1;
+
+    private EncounterSO currentEncounter;
+
+    private HashSet<BattleChar> deathInProgress =
+        new HashSet<BattleChar>();
+
+    // =========================================================
+    // INITIALIZATION
+    // =========================================================
+
+    void Awake()
     {
-        
+        if (rewardPanel != null)
+            rewardPanel.SetActive(false);
+
+        if (defeatPanel != null)
+            defeatPanel.SetActive(false);
+
+        if (fullHealCardButton != null)
+            fullHealCardButton.onClick.AddListener(SelectFullHealCard);
+
+        if (healAndBuffCardButton != null)
+            healAndBuffCardButton.onClick.AddListener(SelectHealAndBuffCard);
+
+        if (mainMenuButton != null)
+            mainMenuButton.onClick.AddListener(ReturnToMainMenu);
     }
 
     void Start()
     {
-        List<PJData> pjs_data = new();
-        List<EnemyData> enemy_data = new();    
-
-        foreach(BattleCharSO p in pjs) { pjs_data.Add(new PJData(p as PJSO)); }
-        foreach(BattleCharSO n in enemy) { enemy_data.Add(new EnemyData(n as EnemySO)); }
-        StartBattle(pjs_data, enemy_data);
+        StartBattle();
     }
 
-    // Update is called once per frame
-    void Update()
+    void OnDestroy()
     {
+        if (fullHealCardButton != null)
+            fullHealCardButton.onClick.RemoveListener(SelectFullHealCard);
 
+        if (healAndBuffCardButton != null)
+            healAndBuffCardButton.onClick.RemoveListener(SelectHealAndBuffCard);
+
+        if (mainMenuButton != null)
+            mainMenuButton.onClick.RemoveListener(ReturnToMainMenu);
     }
 
-    public void StartBattle(List<PJData> pjs, List<EnemyData> enemies)
+    public void StartBattle()
     {
-        initiative_index = 0;
-        SpawnCharacters(pjs, enemies);
-        hud.SetCharacters(pj_slot[0], enemy_slot[0]);   
-        hud.lifeManager.SpawnBars(initiative);
-        StartCoroutine(TurnOrder());
-        UpdateRoundText();
-    }
-    
-    public void EndBattle()
-    {
-        hud.lifeManager.DeleteBars();
-        UpdateRoundText();
-    }
+        if (battleRunning)
+            return;
 
-    IEnumerator TurnOrder()
-    {
-        while (true)
+        if (pjs == null || pjs.Count == 0)
         {
-            StartTurn();
-            yield return new WaitForSeconds(.5f);
-            yield return StartCoroutine(current.OnGoingTurn());
-            EndTurn();
-            yield return StartCoroutine(SyncVisualPositions());
-        }
-    }
-
-    void StartTurn()
-    {
-        CheckCharactersAlive();
-        SetCurrent(initiative_index);
-        hud.OnStartTurn(current);
-        current.SetRound();
-        RefreshHUD();
-        UpdateRoundText();
-    }
-
-    void EndTurn()
-    {
-        current.OnEndTurn();
-        hud.UnsubscribeEvents(current);
-        initiative_index++;
-        if (initiative_index > initiative.Count - 1) { initiative_index = 0; turn++; }
-        
-        RefreshHUD();
-        camera_controller.SetEndRoundAxis();
-    }
-
-    void SetCurrent(int i)
-    {
-        if (i >= initiative.Count)
-        {
-            current = initiative[0];
-            initiative_index = 0;
+            Debug.LogError("BattleManager: Nenhum jogador configurado!");
             return;
         }
-        current = initiative[i];    
+
+        if (encounters == null || encounters.Count == 0)
+        {
+            Debug.LogError("BattleManager: Nenhum encontro configurado!");
+            return;
+        }
+
+        wave = 0;
+        turn = 1;
+        initiative_index = 0;
+
+        InitializePlayers();
+
+        if (!HasLivingPlayers())
+        {
+            EndBattle(true);
+            return;
+        }
+
+        battleRunning = true;
+
+        if (!StartNextWave())
+        {
+            EndBattle();
+            return;
+        }
+
+        StartCoroutine(TurnOrder());
     }
 
+    // =========================================================
+    // PLAYER INITIALIZATION
+    // =========================================================
 
-    void SpawnCharacters(List<PJData> pjs, List<EnemyData> enemies)
+    void InitializePlayers()
     {
-        for (int i = 0; i < pjs.Count; i++)
+        if (playersInitialized)
+            return;
+
+        int amount = Mathf.Min(pjs.Count, pj_slot.Length);
+
+        for (int i = 0; i < amount; i++)
         {
+            if (pjs[i] == null)
+                continue;
+
             GameObject pj = Instantiate(pj_prefab);
+
             PjController ctrl = pj.GetComponent<PjController>();
-            InitiateCharacter(ctrl, pjs[i]);
+
+            if (ctrl == null)
+            {
+                Debug.LogError("Pj prefab não possui PjController!");
+                Destroy(pj);
+                continue;
+            }
+
+            PJData data = new PJData(pjs[i]);
+
+            InitiateCharacter(ctrl, data);
             PlaceCharacters(ctrl);
         }
 
-        for(int i = 0; i < enemies.Count; i++)
+        playersInitialized = true;
+    }
+
+    // =========================================================
+    // ENCOUNTERS / WAVES
+    // =========================================================
+
+    EncounterSO SelectRandomEncounter()
+    {
+        List<EncounterSO> validEncounters = encounters
+            .Where(e => e != null &&
+                        e.enemies != null &&
+                        e.enemies.Any(enemy => enemy != null))
+            .ToList();
+
+        if (validEncounters.Count == 0)
         {
-            GameObject n = Instantiate(enemy_prefab);
-            EnemyController ctrl = n.GetComponent<EnemyController>();
-            InitiateCharacter(ctrl, enemies[i]);
+            Debug.LogError("BattleManager: Nenhum encontro válido encontrado!");
+            return null;
+        }
+
+        int randomIndex = Random.Range(0, validEncounters.Count);
+
+        return validEncounters[randomIndex];
+    }
+
+    bool StartNextWave()
+    {
+        currentEncounter = SelectRandomEncounter();
+
+        if (currentEncounter == null)
+            return false;
+
+        ClearEnemySlots();
+
+        initiative.Clear();
+
+        // Mantém as mesmas instâncias dos jogadores vivos.
+        foreach (BattleChar pj in pj_slot)
+        {
+            if (pj != null &&
+                pj is PjController &&
+                pj.CheckAlive())
+            {
+                initiative.Add(pj);
+            }
+        }
+
+        // Instancia os inimigos do encontro selecionado.
+        int amount = Mathf.Min(
+            currentEncounter.enemies.Count,
+            enemy_slot.Length
+        );
+
+        for (int i = 0; i < amount; i++)
+        {
+            EnemySO enemySO = currentEncounter.enemies[i];
+
+            if (enemySO == null)
+                continue;
+
+            GameObject enemyObject = Instantiate(enemy_prefab);
+
+            EnemyController ctrl =
+                enemyObject.GetComponent<EnemyController>();
+
+            if (ctrl == null)
+            {
+                Debug.LogError("Enemy prefab não possui EnemyController!");
+                Destroy(enemyObject);
+                continue;
+            }
+
+            EnemyData data = new EnemyData(enemySO);
+
+            InitiateCharacter(ctrl, data);
             PlaceCharacters(ctrl);
         }
+
+        if (!HasLivingEnemies())
+        {
+            Debug.LogError(
+                $"O encontro {currentEncounter.name} não gerou inimigos!"
+            );
+
+            return false;
+        }
+
+        wave++;
+        turn = 1;
+        initiative_index = 0;
+        current = null;
 
         SetInitiative();
+
         SetCharacterSpriteRender();
         SetContext();
         SetAllPosition();
-        SetStatusBar();
+
+        if (hud != null)
+        {
+            hud.lifeManager.DeleteBars();
+
+            hud.SetCharacters(pj_slot[0], enemy_slot[0]);
+
+            hud.lifeManager.SpawnBars(initiative);
+
+            foreach (BattleChar character in pj_slot)
+            {
+                if (character is BattleTomb tomb)
+                    hud.lifeManager.IndividualSpawn(tomb);
+            }
+
+            SetStatusBar();
+        }
+
+        UpdateRoundText();
+
+        Debug.Log(
+            $"Onda {wave} iniciada! Encontro: {currentEncounter.name}"
+        );
+
+        return true;
     }
 
-    void SetStatusBar()
+    void ClearEnemySlots()
     {
-        hud.statusBarManager.ClearBar();
-        foreach (BattleChar b in initiative)
+        for (int i = 0; i < enemy_slot.Length; i++)
         {
-            hud.statusBarManager.CreateStatusBar(b);
+            BattleChar character = enemy_slot[i];
+
+            if (character != null)
+                Destroy(character.gameObject);
+
+            enemy_slot[i] = null;
         }
+    }
+
+    // =========================================================
+    // BATTLE FLOW
+    // =========================================================
+
+    IEnumerator TurnOrder()
+    {
+        while (battleRunning)
+        {
+            yield return StartCoroutine(ProcessDeadCharacters());
+
+            if (!battleRunning)
+                yield break;
+
+            bool playersAlive = HasLivingPlayers();
+            bool enemiesAlive = HasLivingEnemies();
+
+            // Ambos os lados foram eliminados.
+            if (!playersAlive && !enemiesAlive)
+            {
+                Debug.Log("Empate! Todos os personagens foram derrotados.");
+
+                EndBattle(true);
+                yield break;
+            }
+
+            // Derrota dos jogadores.
+            if (!playersAlive)
+            {
+                Debug.Log("Todos os jogadores foram derrotados!");
+
+                EndBattle(true);
+                yield break;
+            }
+
+            // Vitória dos jogadores na onda atual.
+            if (!enemiesAlive)
+            {
+                Debug.Log($"Onda {wave} concluída!");
+
+                yield return new WaitForSeconds(1f);
+
+                // Aguarda o jogador escolher uma carta.
+                yield return StartCoroutine(ShowWaveReward());
+
+                if (!battleRunning)
+                    yield break;
+
+                // A próxima onda só começa após a escolha.
+                if (!StartNextWave())
+                {
+                    EndBattle();
+                    yield break;
+                }
+
+                continue;
+            }
+
+            if (initiative.Count == 0)
+            {
+                Debug.LogError("BattleManager: Iniciativa vazia!");
+                EndBattle();
+                yield break;
+            }
+
+            if (initiative_index >= initiative.Count)
+                initiative_index = 0;
+
+            SetCurrent(initiative_index);
+
+            BattleChar acting = current;
+
+            if (acting == null)
+            {
+                yield return null;
+                continue;
+            }
+
+            // Início do turno.
+            hud.OnStartTurn(acting);
+
+            acting.SetRound();
+
+            RefreshHUD();
+            UpdateRoundText();
+
+            yield return new WaitForSeconds(0.5f);
+
+            // Executa a ação.
+            if (acting != null && initiative.Contains(acting))
+                yield return StartCoroutine(acting.OnGoingTurn());
+
+            if (!battleRunning)
+                yield break;
+
+            // Finaliza o turno.
+            if (acting != null)
+            {
+                acting.OnEndTurn();
+                hud.UnsubscribeEvents(acting);
+            }
+
+            int actingIndex = initiative.IndexOf(acting);
+
+            if (actingIndex >= 0)
+            {
+                initiative_index = actingIndex + 1;
+            }
+            else
+            {
+                initiative_index = Mathf.Clamp(
+                    initiative_index,
+                    0,
+                    initiative.Count
+                );
+            }
+
+            if (initiative_index >= initiative.Count)
+            {
+                initiative_index = 0;
+                turn++;
+            }
+
+            RefreshHUD();
+
+            camera_controller.SetEndRoundAxis();
+
+            yield return StartCoroutine(SyncVisualPositions());
+
+            yield return StartCoroutine(ProcessDeadCharacters());
+        }
+    }
+
+    // =========================================================
+    // END BATTLE / DEFEAT
+    // =========================================================
+
+    public void EndBattle(bool showDefeatScreen = false)
+    {
+        battleRunning = false;
+        current = null;
+
+        waitingForRewardChoice = false;
+        rewardChoiceMade = false;
+
+        // Garante que o jogo não fique pausado.
+        Time.timeScale = 1f;
+
+        if (rewardPanel != null)
+            rewardPanel.SetActive(false);
+
+        if (hud != null)
+        {
+            hud.lifeManager.DeleteBars();
+            hud.statusBarManager.ClearBar();
+        }
+
+        if (defeatPanel != null)
+        {
+            defeatPanel.SetActive(showDefeatScreen);
+        }
+        else if (showDefeatScreen)
+        {
+            Debug.LogError(
+                "BattleManager: Defeat Panel não foi configurado no Inspector!"
+            );
+        }
+
+        UpdateRoundText();
+
+        if (showDefeatScreen)
+        {
+            Debug.Log("TELA DE DERROTA EXIBIDA!");
+
+            // Seleciona o botão para permitir navegação por controle/teclado.
+            if (mainMenuButton != null &&
+                EventSystem.current != null)
+            {
+                EventSystem.current.SetSelectedGameObject(
+                    mainMenuButton.gameObject
+                );
+            }
+        }
+
+        Debug.Log($"Combate encerrado na onda {wave}!");
+    }
+
+    public void ReturnToMainMenu()
+    {
+        if (string.IsNullOrWhiteSpace(mainMenuSceneName))
+        {
+            Debug.LogError(
+                "BattleManager: Nome da cena do menu principal não configurado!"
+            );
+
+            return;
+        }
+
+        if (!Application.CanStreamedLevelBeLoaded(mainMenuSceneName))
+        {
+            Debug.LogError(
+                $"A cena '{mainMenuSceneName}' não está disponível nas cenas do projeto!"
+            );
+
+            return;
+        }
+
+        Time.timeScale = 1f;
+
+        Debug.Log("Voltando ao menu principal...");
+
+        SceneManager.LoadScene(mainMenuSceneName);
+    }
+
+    // =========================================================
+    // WAVE REWARD
+    // =========================================================
+
+    IEnumerator ShowWaveReward()
+    {
+        if (rewardPanel == null ||
+            fullHealCardButton == null ||
+            healAndBuffCardButton == null)
+        {
+            Debug.LogError(
+                "BattleManager: Configure o painel e os dois botões de recompensa!"
+            );
+
+            EndBattle();
+            yield break;
+        }
+
+        waitingForRewardChoice = true;
+        rewardChoiceMade = false;
+        selectedReward = -1;
+
+        rewardPanel.SetActive(true);
+
+        while (!rewardChoiceMade && battleRunning)
+        {
+            yield return null;
+        }
+
+        rewardPanel.SetActive(false);
+
+        waitingForRewardChoice = false;
+
+        if (!battleRunning)
+            yield break;
+
+        ApplyWaveReward(selectedReward);
+    }
+
+    public void SelectFullHealCard()
+    {
+        if (!waitingForRewardChoice || rewardChoiceMade)
+            return;
+
+        selectedReward = 0;
+        rewardChoiceMade = true;
+
+        Debug.Log("Carta escolhida: Restauração completa.");
+    }
+
+    public void SelectHealAndBuffCard()
+    {
+        if (!waitingForRewardChoice || rewardChoiceMade)
+            return;
+
+        selectedReward = 1;
+        rewardChoiceMade = true;
+
+        Debug.Log("Carta escolhida: Cura parcial e aprimoramento.");
+    }
+
+    void ApplyWaveReward(int reward)
+    {
+        foreach (BattleChar character in pj_slot)
+        {
+            if (character == null)
+                continue;
+
+            if (character is not PjController)
+                continue;
+
+            if (!character.CheckAlive())
+                continue;
+
+            switch (reward)
+            {
+                case 0:
+                    character.SendMessage(
+                        "RewardFullHealAndCleanse",
+                        SendMessageOptions.DontRequireReceiver
+                    );
+                    break;
+
+                case 1:
+                    character.SendMessage(
+                        "RewardHealAndBuff",
+                        SendMessageOptions.DontRequireReceiver
+                    );
+                    break;
+            }
+        }
+    }
+
+    // =========================================================
+    // BATTLE STATE
+    // =========================================================
+
+    bool HasLivingPlayers()
+    {
+        return pj_slot.Any(character =>
+            character != null &&
+            character is PjController &&
+            character.CheckAlive()
+        );
+    }
+
+    bool HasLivingEnemies()
+    {
+        return enemy_slot.Any(character =>
+            character != null &&
+            character is EnemyController &&
+            character.CheckAlive()
+        );
     }
 
     public void CheckCharactersAlive()
     {
-        List<BattleChar> all_chars = new List<BattleChar>();
-        List<BattleChar> death_chars = new List<BattleChar>();
-        for(int i = 0; i < 4; i++)
+        StartCoroutine(ProcessDeadCharacters());
+    }
+
+    IEnumerator ProcessDeadCharacters()
+    {
+        List<BattleChar> deadCharacters = new List<BattleChar>();
+
+        foreach (BattleChar character in GetAllSlottedCharacters())
         {
-            if (pj_slot[i] != null) all_chars.Add(pj_slot[i]);
-            if (enemy_slot[i] != null) all_chars.Add(enemy_slot[i]);
+            if (character == null)
+                continue;
+
+            if (character is BattleTomb)
+                continue;
+
+            if (!character.CheckAlive() &&
+                !deathInProgress.Contains(character))
+            {
+                if (!deadCharacters.Contains(character))
+                    deadCharacters.Add(character);
+            }
         }
 
-        foreach(BattleChar ch in all_chars)
+        foreach (BattleChar character in deadCharacters)
         {
-            if (ch.CheckAlive()) continue;
-            StartCoroutine(CharacterDeath(ch));
+            yield return StartCoroutine(CharacterDeath(character));
         }
     }
 
-    public void RefreshHUD()
+    IEnumerable<BattleChar> GetAllSlottedCharacters()
     {
-        hud.RefreshHUD();
+        foreach (BattleChar character in pj_slot)
+        {
+            if (character != null)
+                yield return character;
+        }
+
+        foreach (BattleChar character in enemy_slot)
+        {
+            if (character != null)
+                yield return character;
+        }
     }
 
-    void SetCharacterSpriteRender()
+    // =========================================================
+    // INITIATIVE
+    // =========================================================
+
+    void SetCurrent(int i)
     {
-        for (int i = 0; i < pj_slot.Length; i++) 
+        if (initiative.Count == 0)
         {
-            if (pj_slot[i] == null) continue;
-            BattleChar pj = pj_slot[i];
-            pj.sprite_renderer.sortingOrder = 100 + (-1 * i); 
-            pj.sprite_renderer.flipX = pj is BattleTomb ? true : false;
+            current = null;
+            return;
         }
 
-        for (int i = 0; i < enemy_slot.Length; i++)
+        if (i >= initiative.Count)
         {
-            if (enemy_slot[i] == null) continue;
-            BattleChar n = enemy_slot[i];
-            n.sprite_renderer.sortingOrder = 100 + (-1 * i);
-            n.sprite_renderer.flipX = n is BattleTomb ? false : true;
+            initiative_index = 0;
+            current = initiative[0];
+            return;
         }
+
+        current = initiative[i];
+    }
+
+    void SetInitiative()
+    {
+        initiative = initiative
+            .Where(character => character != null)
+            .OrderByDescending(character =>
+                character.GetStat(StatType.SPD))
+            .ToList();
+    }
+
+    public void InitiativeRemove(BattleChar b)
+    {
+        int index = initiative.IndexOf(b);
+
+        if (index < 0)
+            return;
+
+        initiative.RemoveAt(index);
+
+        if (index < initiative_index)
+            initiative_index--;
+
+        initiative_index = Mathf.Max(0, initiative_index);
+    }
+
+    // =========================================================
+    // CHARACTER SPAWNING
+    // =========================================================
+
+    void InitiateCharacter(BattleChar b, BattleCharData data)
+    {
+        if (b == null)
+            return;
+
+        initiative.Add(b);
+
+        b.SetBattleChar(data);
+        b.SetBattleManager(this);
+        b.InitStats();
     }
 
     public void PlaceCharacters(BattleChar character)
     {
-        if (character is EnemyController)
-        {
-            for (int i = 0; i < enemy_slot.Length; i++)
-            {
-                if (CheckOccupyPos(enemy_slot, i)) continue;
+        if (character == null)
+            return;
 
-                enemy_slot[i] = character;
-                break;
-            }
+        BattleChar[] slots = character is EnemyController
+            ? enemy_slot
+            : pj_slot;
+
+        for (int i = 0; i < slots.Length; i++)
+        {
+            if (slots[i] != null)
+                continue;
+
+            slots[i] = character;
             return;
         }
-        for (int i = 0; i < pj_slot.Length; i++)
-        {
-            if (CheckOccupyPos(pj_slot, i)) continue;
 
-            pj_slot[i] = character;
-            break;
-        }
+        Debug.LogError(
+            $"Não existe espaço disponível para {character.name}!"
+        );
     }
 
     public bool CheckOccupyPos(BattleChar[] list, int pos)
@@ -223,55 +788,101 @@ public class BattleManager : MonoBehaviour
         return list[pos] != null;
     }
 
-    void SetInitiative()
+    // =========================================================
+    // CHARACTER PRESENTATION
+    // =========================================================
+
+    void SetCharacterSpriteRender()
     {
-        initiative = initiative.OrderByDescending(a => a.GetStat(StatType.SPD)).ToList();   
+        for (int i = 0; i < pj_slot.Length; i++)
+        {
+            if (pj_slot[i] == null)
+                continue;
+
+            BattleChar pj = pj_slot[i];
+
+            pj.sprite_renderer.sortingOrder = 100 + (-1 * i);
+            pj.sprite_renderer.flipX = pj is BattleTomb;
+        }
+
+        for (int i = 0; i < enemy_slot.Length; i++)
+        {
+            if (enemy_slot[i] == null)
+                continue;
+
+            BattleChar enemy = enemy_slot[i];
+
+            enemy.sprite_renderer.sortingOrder = 100 + (-1 * i);
+            enemy.sprite_renderer.flipX = enemy is not BattleTomb;
+        }
+    }
+
+    void SetStatusBar()
+    {
+        hud.statusBarManager.ClearBar();
+
+        foreach (BattleChar character in GetAllSlottedCharacters())
+        {
+            if (character != null)
+                hud.statusBarManager.CreateStatusBar(character);
+        }
     }
 
     void SetContext()
     {
         List<BattleChar> off = new List<BattleChar>();
-        for(int i = 0; i < pj_slot.Length; i++)
+
+        for (int i = 0; i < pj_slot.Length; i++)
         {
-            if (pj_slot[i] != null)
-            {
-                if (off.Contains(pj_slot[i])) continue;
-                pj_slot[i].CreateContext(pj_slot.Where(b => b != null).ToList(), enemy_slot.Where(b => b != null).ToList(), i);
-                off.Add(pj_slot[i]);
-            }
+            BattleChar character = pj_slot[i];
+
+            if (character == null || off.Contains(character))
+                continue;
+
+            character.CreateContext(
+                pj_slot.Where(b => b != null).ToList(),
+                enemy_slot.Where(b => b != null).ToList(),
+                i
+            );
+
+            off.Add(character);
         }
+
         for (int i = 0; i < enemy_slot.Length; i++)
         {
-            if (enemy_slot[i] != null)
-            {
-                if (off.Contains(enemy_slot[i])) continue;
-                enemy_slot[i].CreateContext(enemy_slot.Where(b => b != null).ToList(), pj_slot.Where(b => b != null).ToList(), i);
-                off.Add(pj_slot[i]);
-            }
+            BattleChar character = enemy_slot[i];
+
+            if (character == null || off.Contains(character))
+                continue;
+
+            character.CreateContext(
+                enemy_slot.Where(b => b != null).ToList(),
+                pj_slot.Where(b => b != null).ToList(),
+                i
+            );
+
+            off.Add(character);
         }
     }
 
     void SetAllPosition()
     {
-        List<BattleChar> off = new List<BattleChar>();
         for (int i = 0; i < pj_slot.Length; i++)
         {
-            if (off.Contains(pj_slot[i])) continue;
-            if(pj_slot[i] != null) { pj_slot[i].transform.position = GetWorldPos(i, pj_slot[i]); }
-            off.Add(pj_slot[i]);
+            if (pj_slot[i] != null)
+                pj_slot[i].transform.position = GetWorldPos(i, pj_slot[i]);
         }
-        for(int i = 0; i < enemy_slot.Length; i++)
+
+        for (int i = 0; i < enemy_slot.Length; i++)
         {
-            if (off.Contains(enemy_slot[i])) continue;
-            if (enemy_slot[i] != null) { enemy_slot[i].transform.position = GetWorldPos(i, enemy_slot[i]); }
-            off.Add(enemy_slot[i]);
+            if (enemy_slot[i] != null)
+                enemy_slot[i].transform.position = GetWorldPos(i, enemy_slot[i]);
         }
     }
 
-    Vector3 GetWorldPos(int i, BattleChar c)
+    Vector3 GetWorldPos(int i, BattleChar character)
     {
-        BattleChar[] battleChar = enemy_slot.Where(b => b == c).ToArray();
-        if (battleChar.Length > 0)
+        if (enemy_slot.Contains(character))
         {
             return (Vector3)(i * 2.5f * Vector2.right)
                 + new Vector3(3, -1.25f, -8f);
@@ -281,97 +892,138 @@ public class BattleManager : MonoBehaviour
             + new Vector3(-3, -1.25f, -8f);
     }
 
-    void InitiateCharacter(BattleChar b, BattleCharData data)
-    {
-        initiative.Add(b);
-        b.SetBattleChar(data);
-        b.SetBattleManager(this);
-        b.InitStats();
-    }
+    // =========================================================
+    // POSITION SYNCHRONIZATION
+    // =========================================================
 
     IEnumerator SyncVisualPositions()
     {
         List<Coroutine> movements = new List<Coroutine>();
+
         for (int i = 0; i < pj_slot.Length; i++)
         {
-            if (pj_slot[i] != null)
-            {
-                Vector2 targetPos = GetWorldPos(i, pj_slot[i]);
-                movements.Add(StartCoroutine(MoveToPosition(pj_slot[i].transform, targetPos)));
-            }
+            if (pj_slot[i] == null)
+                continue;
+
+            Vector3 targetPos = GetWorldPos(i, pj_slot[i]);
+
+            movements.Add(
+                StartCoroutine(
+                    MoveToPosition(pj_slot[i].transform, targetPos)
+                )
+            );
         }
 
         for (int i = 0; i < enemy_slot.Length; i++)
         {
-            if (enemy_slot[i] != null)
-            {
-                Vector2 targetPos = GetWorldPos(i, enemy_slot[i]);
-                movements.Add(StartCoroutine(MoveToPosition(enemy_slot[i].transform, targetPos)));
-            }
+            if (enemy_slot[i] == null)
+                continue;
+
+            Vector3 targetPos = GetWorldPos(i, enemy_slot[i]);
+
+            movements.Add(
+                StartCoroutine(
+                    MoveToPosition(enemy_slot[i].transform, targetPos)
+                )
+            );
         }
 
-        foreach (var move in movements)
-        {
-            yield return move;
-        }
+        foreach (Coroutine movement in movements)
+            yield return movement;
     }
 
     IEnumerator MoveToPosition(Transform tf, Vector3 target)
     {
+        if (tf == null)
+            yield break;
+
         Vector3 start = tf.position;
+
         float duration = 0.4f;
         float time = 0f;
 
         while (time < duration)
         {
+            if (tf == null)
+                yield break;
+
             time += Time.deltaTime;
 
             float t = time / duration;
             t = Mathf.SmoothStep(0f, 1f, t);
 
             tf.position = Vector3.Lerp(start, target, t);
-            hud.lifeManager.MoveBars();
-            hud.statusBarManager.UpdatePos();
+
+            if (hud != null)
+            {
+                hud.lifeManager.MoveBars();
+                hud.statusBarManager.UpdatePos();
+            }
+
             yield return null;
         }
 
-        tf.position = target;
-        hud.statusBarManager.UpdatePos();
+        if (tf != null)
+            tf.position = target;
+
+        if (hud != null)
+            hud.statusBarManager.UpdatePos();
     }
 
+    // =========================================================
+    // CHARACTER MOVEMENT
+    // =========================================================
 
     public void SwapPosition(BattleChar c, int pos)
     {
-        if (c == null ) { return;}
-        Debug.Log($"{c.name} se moveu");
-        if(c is PjController)
-        {
-            List<BattleChar> pj = pj_slot.Where(x => x != c).ToList();
-            pj.Insert(pos, c);
-            pj_slot = pj.ToArray();
-        }
+        if (c == null)
+            return;
 
-        if(c is EnemyController)
-        {
-            List<BattleChar> n = enemy_slot.Where(x => x != c).ToList();
-            n.Insert(pos, c);
-            enemy_slot = n.ToArray();
-        }
+        if (pos < 0 || pos >= 4)
+            return;
+
+        if (c is PjController)
+            MoveCharacterInSlots(pj_slot, c, pos);
+
+        if (c is EnemyController)
+            MoveCharacterInSlots(enemy_slot, c, pos);
+
         SetCharacterSpriteRender();
         SetContext();
+        SetAllPosition();
     }
 
-    public void InitiativeRemove(BattleChar b)
+    void MoveCharacterInSlots(
+        BattleChar[] slots,
+        BattleChar character,
+        int pos)
     {
-        if (initiative.Contains(b)) { initiative.Remove(b); }
+        List<BattleChar> characters = slots
+            .Where(x => x != null && x != character)
+            .ToList();
+
+        characters.Insert(
+            Mathf.Clamp(pos, 0, characters.Count),
+            character
+        );
+
+        for (int i = 0; i < slots.Length; i++)
+        {
+            slots[i] = i < characters.Count
+                ? characters[i]
+                : null;
+        }
     }
 
     public void SlotRemove(BattleChar b)
     {
-        for(int i = 0; i < 4; i++)
+        for (int i = 0; i < 4; i++)
         {
-            if(pj_slot[i] == b) pj_slot[i] = null;
-            if(enemy_slot[i] == b) enemy_slot[i] = null;
+            if (pj_slot[i] == b)
+                pj_slot[i] = null;
+
+            if (enemy_slot[i] == b)
+                enemy_slot[i] = null;
         }
     }
 
@@ -398,37 +1050,84 @@ public class BattleManager : MonoBehaviour
         return -1;
     }
 
+    // =========================================================
+    // DEATH
+    // =========================================================
+
     IEnumerator CharacterDeath(BattleChar b)
     {
+        if (b == null || deathInProgress.Contains(b))
+            yield break;
+
+        deathInProgress.Add(b);
+
+        bool wasEnemy = b is EnemyController;
+        int selfPosition = b.GetSelfPos();
+
         InitiativeRemove(b);
         SlotRemove(b);
+
         HudRemoveCharInfo(b);
-        if(b is not BattleObjects) { SpawnTomb(b); }
+
+        if (b is not BattleObjects)
+            SpawnTomb(wasEnemy, selfPosition);
+
         SetContext();
         SetAllPosition();
+
         b.CharacterDeath();
+
         hud.lifeManager.MoveBars();
+
+        deathInProgress.Remove(b);
+
         yield return null;
     }
 
-    void SpawnTomb(BattleChar b)
+    void SpawnTomb(bool wasEnemy, int position)
     {
-        GameObject tomb = Instantiate(tomb_prefab);
-        BattleTomb battleTomb = tomb.GetComponent<BattleTomb>();
-        hud.lifeManager.IndividualSpawn(battleTomb);
-        hud.statusBarManager.CreateStatusBar(battleTomb);
-        if (b is EnemyController)
+        GameObject tombObject = Instantiate(tomb_prefab);
+
+        BattleTomb tomb = tombObject.GetComponent<BattleTomb>();
+
+        if (tomb == null)
         {
-            enemy_slot[b.GetSelfPos()] = battleTomb;
+            Debug.LogError("Tomb prefab não possui BattleTomb!");
+            Destroy(tombObject);
             return;
         }
 
-        pj_slot[b.GetSelfPos()] = battleTomb;
+        hud.lifeManager.IndividualSpawn(tomb);
+        hud.statusBarManager.CreateStatusBar(tomb);
+
+        BattleChar[] slots = wasEnemy ? enemy_slot : pj_slot;
+
+        position = Mathf.Clamp(position, 0, slots.Length - 1);
+
+        if (slots[position] != null)
+            position = System.Array.IndexOf(slots, null);
+
+        if (position >= 0)
+            slots[position] = tomb;
+        else
+            Destroy(tombObject);
     }
 
-    void UpdateRoundText() 
+    // =========================================================
+    // UI
+    // =========================================================
+
+    public void RefreshHUD()
     {
-        wave_text.text = $"{wave}";
-        turn_text.text = $"Rodada: {turn}";
-    }   
+        hud.RefreshHUD();
+    }
+
+    void UpdateRoundText()
+    {
+        if (wave_text != null)
+            wave_text.text = $"{wave}";
+
+        if (turn_text != null)
+            turn_text.text = $"{turn}";
+    }
 }

@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 90cdd82a7ce306d4d904a63b93f66185, type: 3}
+  m_Name: Lanceiro
+  m_EditorClassIdentifier: Assembly-CSharp::EnemySO
+  Name: "Lan\xE7a do Deserto"
+  sprites: {fileID: 11400000, guid: 4c866cb4ce40b454c8bdcc4278ffb551, type: 2}
+  life: 82
+  protect: 20
+  dodge: 0
+  damage_min: 4
+  damage_max: 9
+  accuracy: 5
+  spd: 1
+  move_range: 1
+  stun: 20
+  debuff: 5
+  bleed: 25
+  poison: 5
+  move: 50
+  sanity: 0
+  crit: 0
+  behaviour: {fileID: 11400000, guid: 635999f69d876254ba02fb21b10a3857, type: 2}

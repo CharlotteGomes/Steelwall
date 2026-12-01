@@ -49,7 +49,9 @@ public abstract class BattleChar : MonoBehaviour, IPointerClickHandler
 
     [SerializeField] protected List<StatusEffectData> StatusEffect = new();
     [SerializeField] protected List<StatsModifierSO> StatsModifier = new();
-    
+    // Modificadores percentuais aplicados durante a batalha.
+    private Dictionary<StatType, float> runtimeStatMultipliers = new();
+
     public IReadOnlyList<StatusEffectData> status_effects => StatusEffect.AsReadOnly();
     
     public BattleContext Context => ctx;
@@ -94,7 +96,7 @@ public abstract class BattleChar : MonoBehaviour, IPointerClickHandler
         crit = battle_char.crit;
         move = battle_char.move_range;
         sprite_renderer.sprite = spriteSO.idle;
-
+        runtimeStatMultipliers.Clear();
         Resistences.Add(new StatusResistence(ResistenceType.STUN, battle_char.stun));
         Resistences.Add(new StatusResistence(ResistenceType.DEBUFF, battle_char.debuff));
         Resistences.Add(new StatusResistence(ResistenceType.BLEED, battle_char.bleed));
@@ -125,6 +127,19 @@ public abstract class BattleChar : MonoBehaviour, IPointerClickHandler
         this.battle_char = battle_char;
     }
 
+    public void ModifyStat(StatType stat, float percentage)
+    {
+        // Não modificamos a vida atual nem o tipo vazio.
+        if (stat == StatType.LIFE_CURRENT || stat == StatType.NOONE)
+            return;
+
+        if (!runtimeStatMultipliers.ContainsKey(stat))
+            runtimeStatMultipliers[stat] = 1f;
+
+        // Acumula o bônus multiplicativamente.
+        runtimeStatMultipliers[stat] *= 1f + percentage;
+    }
+
     public void SetBattleManager(BattleManager battle)
     {
         battle_manager = battle;
@@ -149,7 +164,7 @@ public abstract class BattleChar : MonoBehaviour, IPointerClickHandler
         OnDamageTaken(info);
         if(info.value >= 0)
         {
-            life_current = (int)Mathf.Clamp(life_current - info.value, 0, Mathf.Infinity);
+            life_current = (int)Mathf.Clamp(GetStat(StatType.LIFE_CURRENT) - info.value, 0, Mathf.Infinity);
         }
     }
 
@@ -166,7 +181,7 @@ public abstract class BattleChar : MonoBehaviour, IPointerClickHandler
     {
         if (info.value >= 0)
         {
-            float prot = protect;
+            float prot = GetStat(StatType.PROTECT);
             Debug.Log(info.value * prot / 100);
             info.value -= (int)(info.value * (prot / 100));
         }
@@ -178,7 +193,7 @@ public abstract class BattleChar : MonoBehaviour, IPointerClickHandler
         OnHealReceived(info);
         if(info.value >= 0)
         {
-            life_current = (int)Mathf.Clamp(life_current + info.value, 0, life_max);
+            life_current = (int)Mathf.Clamp(GetStat(StatType.LIFE_CURRENT) + info.value, 0, GetStat(StatType.LIFE_MAX));
         }
     }
 
@@ -542,7 +557,12 @@ public abstract class BattleChar : MonoBehaviour, IPointerClickHandler
         int baseValue = GetBaseStat(stat);
         int modifier = GetStatsModifier(stat);
 
-        return baseValue + modifier;
+        float multiplier = 1f;
+
+        if (runtimeStatMultipliers.TryGetValue(stat, out float runtimeModifier))
+            multiplier = runtimeModifier;
+
+        return Mathf.RoundToInt((baseValue + modifier) * multiplier);
     }
 
     #endregion
