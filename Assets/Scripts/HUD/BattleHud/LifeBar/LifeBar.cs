@@ -31,7 +31,7 @@ public class LifeBar : MonoBehaviour
 
     public void SetPos()
     {
-        transform.position = character.transform.position + new Vector3(0, -.25f);
+        transform.position = character.transform.position + new Vector3(0, -.25f, 0f);
     }
 
     public void SetSize()

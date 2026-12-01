@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: 3d233325e7ff1e94b8f8a7b5600998d5
+guid: 7367c6ac41fe3774e9c811a2acb5ca25
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 8832167503239892954
-    second: pngwing.com_0
+      213: 3862484833001198044
+    second: EliteDano_S2_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -37,7 +37,7 @@ TextureImporter:
   maxTextureSize: 2048
   textureSettings:
     serializedVersion: 2
-    filterMode: 0
+    filterMode: 1
     aniso: 1
     mipBias: 0
     wrapU: 1
@@ -51,7 +51,7 @@ TextureImporter:
   spriteMeshType: 1
   alignment: 0
   spritePivot: {x: 0.5, y: 0.5}
-  spritePixelsToUnits: 252
+  spritePixelsToUnits: 128
   spriteBorder: {x: 0, y: 0, z: 0, w: 0}
   spriteGenerateFallbackPhysicsShape: 1
   alphaUsage: 1
@@ -100,23 +100,23 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: pngwing.com_0
+      name: EliteDano_S2_0
       rect:
         serializedVersion: 2
-        x: 446
-        y: 32
-        width: 658
-        height: 673
-      alignment: 7
-      pivot: {x: 0.5, y: 0}
+        x: 405
+        y: 37
+        width: 506
+        height: 639
+      alignment: 9
+      pivot: {x: 0.45482773, y: 0.027038759}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: adfcc53ac89229a70800000000000000
-      internalID: 8832167503239892954
+      spriteID: cd1de55cd7d4a9530800000000000000
+      internalID: 3862484833001198044
       vertices: []
       indices: 
       edges: []
@@ -125,7 +125,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: df157a16ddd971f4ba6e84d889fa404c
+    spriteID: 2d2e5210f879013459761f35092da840
     internalID: 0
     vertices: []
     indices: 
@@ -135,7 +135,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      pngwing.com_0: 8832167503239892954
+      EliteDano_S2_0: 3862484833001198044
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

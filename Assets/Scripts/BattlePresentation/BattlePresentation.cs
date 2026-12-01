@@ -20,9 +20,12 @@ public class BattlePresentation : MonoBehaviour
     {
         // Your presentation logic here
         List<OriginalCharPos> originalPositions = new List<OriginalCharPos>();
+        float originalCameraSize = Camera.main.orthographicSize;
+
         SetOriginalPos(result, originalPositions);
-        float angle = result.attacker is PjController ? 5 : -5;
+        float angle = result.attacker is PjController ? 3.5f : -3.5f;
         StartCoroutine(RotateCamera(1.2f, angle));
+        StartCoroutine(CameraZoom(1.2f, originalCameraSize, 6f, .33f));
         StartCoroutine(CharSize(result, 1.5f));
         StartCoroutine(SpriteChange(result, result.skill.anim, result.skill.reaction));
         StartCoroutine(CameraFacing(result, 1.2f));
@@ -56,6 +59,7 @@ public class BattlePresentation : MonoBehaviour
             StartCoroutine(CharReturnSprite(p,0.47f));
         }
         StartCoroutine(RotateCamera(0.45f, 0f));
+        StartCoroutine(CameraZoom(0.45f, Camera.main.orthographicSize, 7.5f));
     }
     void SetOriginalPos(BattleResult result, List<OriginalCharPos> pos)
     {
@@ -128,6 +132,21 @@ public class BattlePresentation : MonoBehaviour
             }
             yield return null;
         }
+    }
+    IEnumerator CameraZoom(float duration, float initialSize, float targetSize, float startProgress = 0f)
+    {
+        startProgress = Mathf.Clamp01(startProgress);
+        float t = duration * startProgress;
+
+        while (t < duration)
+        {
+            t += Time.deltaTime;
+            float progress = Mathf.Clamp01(t / duration);
+            Camera.main.orthographicSize = Mathf.Lerp(initialSize, targetSize, progress);
+            yield return null;
+        }
+
+        Camera.main.orthographicSize = targetSize;
     }
     IEnumerator CharMove(BattleChar c, float dir, float duration)
     {

@@ -28,7 +28,7 @@ Transform:
   m_GameObject: {fileID: 1574995437504366707}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: 0, y: 0, z: -9.9}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -105,7 +105,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e9a167cde03b6094f8a7e6bf4b1a1540, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemyController
-  size: 0
+  its_alive_form: 1
   life_max: 0
   life_current: 0
   protect: 0
@@ -117,7 +117,6 @@ MonoBehaviour:
   crit: 0
   move: 0
   Resistences: []
-  battle_char: {fileID: 0}
   ctx:
     Self: {fileID: 0}
     Target:
@@ -175,7 +174,7 @@ BoxCollider2D:
   m_Offset: {x: 0, y: 2.5}
   m_SpriteTilingProperty:
     border: {x: 0, y: 0, z: 0, w: 0}
-    pivot: {x: 0, y: 0}
+    pivot: {x: 0.3, y: 0}
     oldSize: {x: 3.578125, y: 4.796875}
     newSize: {x: 1, y: 1}
     adaptiveTilingThreshold: 0.5

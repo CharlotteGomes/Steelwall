@@ -121,7 +121,7 @@ public class PjController : BattleChar
     protected void ChoosingTarget()
     {
         InputManager.GetInputs();
-        if(InputManager.esc || InputManager.back) { step = TurnStep.ChooseSkill; ctx.Target.Clear(); skill_current_data = null; OnSkillCancel?.Invoke(); return; }
+        if(InputManager.esc || InputManager.back) { step = TurnStep.ChooseSkill; ctx.Target.Clear(); skill_current_data = null; OnSkillCancel?.Invoke(); battle_manager.camera_controller.SetStartRoundAxis(this);  return; }
         if (InputManager.hud_horizontal != 0)
         {
             if (skill_current.affect_enemy) {SelectTarget(intent_index + InputManager.hud_horizontal); return;}
@@ -135,7 +135,7 @@ public class PjController : BattleChar
         base.SelectTarget(index);
         if (index < 0 || index >= skill_current_data.targets.Count) return;
         intent_index = index;
-        OnBattleCharSelect?.Invoke(ctx.Target.ToArray());
+        OnBattleCharSelect?.Invoke(ctx.Target);
     }
     public void ConfirmTarget() 
     {

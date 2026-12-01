@@ -101,7 +101,7 @@ public class EnemyController : BattleChar, IPointerEnterHandler
         int random = Random.Range(0, skill_current_data.targets.Count);
         SelectTarget(random);
         if(ctx.Target.Count <= 0) { BehaviourUpdate(); yield break; }
-        OnBattleCharSelect?.Invoke(ctx.Target.ToArray());
+        OnBattleCharSelect?.Invoke(ctx.Target);
         yield return StartCoroutine(ConfirmTarget());
     }
 

@@ -32,7 +32,7 @@ public class Indicator : MonoBehaviour
 
     public void SetPosition()
     {
-        transform.position = (Vector2)character.transform.position + Vector2.down * .05f;
+        transform.position = character.transform.position + Vector3.down * 0.5f;
         transform.localScale = Vector2.one;
     }
 

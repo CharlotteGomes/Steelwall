@@ -27,7 +27,7 @@ Transform:
   m_GameObject: {fileID: 187309501256958208}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 1.22928, y: -0.45485, z: 0}
+  m_LocalPosition: {x: 1.22928, y: -0.45485, z: -9.9}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -82,12 +82,12 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 8832167503239892954, guid: 3d233325e7ff1e94b8f8a7b5600998d5, type: 3}
+  m_Sprite: {fileID: 7063025168301993595, guid: b887471c19e5ec24cbf7bc4908aba6da, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
-  m_Size: {x: 1, y: 1}
+  m_Size: {x: 2.234375, y: 4.3671875}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
@@ -116,7 +116,6 @@ MonoBehaviour:
   crit: 0
   move: 0
   Resistences: []
-  battle_char: {fileID: 0}
   ctx:
     Self: {fileID: 0}
     Target: []

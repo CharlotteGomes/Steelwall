@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using NUnit.Framework.Constraints;
 using NUnit.Framework.Interfaces;
+using TMPro;
 public enum TurnStep
 {
     ChooseSkill,
@@ -20,6 +21,7 @@ public class BattleManager : MonoBehaviour
     
     public BattleHud hud;
     public BattlePresentation presentation;
+    public CameraController camera_controller;
 
     [SerializeField] List<BattleChar> initiative = new List<BattleChar>();
     [SerializeField] GameObject pj_prefab, enemy_prefab, tomb_prefab;
@@ -33,6 +35,9 @@ public class BattleManager : MonoBehaviour
     public BattleChar current { get; private set; }
 
     public int turn { get; private set; } = 1;
+    public int wave { get; private set; } = 1;
+    [SerializeField] TMP_Text turn_text, wave_text;
+
     [SerializeField] int initiative_index = 0;
     private void Awake()
     {
@@ -62,11 +67,13 @@ public class BattleManager : MonoBehaviour
         hud.SetCharacters(pj_slot[0], enemy_slot[0]);   
         hud.lifeManager.SpawnBars(initiative);
         StartCoroutine(TurnOrder());
+        UpdateRoundText();
     }
     
     public void EndBattle()
     {
-
+        hud.lifeManager.DeleteBars();
+        UpdateRoundText();
     }
 
     IEnumerator TurnOrder()
@@ -88,6 +95,7 @@ public class BattleManager : MonoBehaviour
         hud.OnStartTurn(current);
         current.SetRound();
         RefreshHUD();
+        UpdateRoundText();
     }
 
     void EndTurn()
@@ -97,8 +105,8 @@ public class BattleManager : MonoBehaviour
         initiative_index++;
         if (initiative_index > initiative.Count - 1) { initiative_index = 0; turn++; }
         
-        RefreshHUD(); 
-        
+        RefreshHUD();
+        camera_controller.SetEndRoundAxis();
     }
 
     void SetCurrent(int i)
@@ -188,7 +196,6 @@ public class BattleManager : MonoBehaviour
         }
     }
 
-
     public void PlaceCharacters(BattleChar character)
     {
         if (character is EnemyController)
@@ -267,11 +274,11 @@ public class BattleManager : MonoBehaviour
         if (battleChar.Length > 0)
         {
             return (Vector3)(i * 2.5f * Vector2.right)
-                + new Vector3(3, -1.25f, -5);
+                + new Vector3(3, -1.25f, -8f);
         }
 
         return (Vector3)(i * 2.5f * Vector2.left)
-            + new Vector3(-3, -1.25f, -5);
+            + new Vector3(-3, -1.25f, -8f);
     }
 
     void InitiateCharacter(BattleChar b, BattleCharData data)
@@ -418,4 +425,10 @@ public class BattleManager : MonoBehaviour
 
         pj_slot[b.GetSelfPos()] = battleTomb;
     }
+
+    void UpdateRoundText() 
+    {
+        wave_text.text = $"{wave}";
+        turn_text.text = $"Rodada: {turn}";
+    }   
 }

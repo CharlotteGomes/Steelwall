@@ -65,7 +65,7 @@ public abstract class BattleChar : MonoBehaviour, IPointerClickHandler
     public Action<SkillData> OnSkillConfirm;
     public Action OnSkillCancel;
 
-    public Action<BattleChar[]> OnBattleCharSelect;
+    public Action<List<BattleChar>> OnBattleCharSelect;
 
     public Action OnMoveActionSelect;
     public Action<BattleContext> OnMoveConfirm;
@@ -454,11 +454,13 @@ public abstract class BattleChar : MonoBehaviour, IPointerClickHandler
         {
             ctx.Target = skill_current_data.targets.ToList();
             skill_current_data.Prepare();
+            CameraOnTargetPresset();
             return;
         }
 
         ctx.Target.Add(skill_current_data.targets[index]);
         skill_current_data.Prepare();
+        CameraOnTargetPresset();
     }
     public virtual void ChooseSwapTarget() { }
     public void ConfirmSwapTarget(int index)
@@ -472,6 +474,12 @@ public abstract class BattleChar : MonoBehaviour, IPointerClickHandler
     #endregion
 
     #region Turn Info
+
+    void CameraOnTargetPresset()
+    {
+        if(ctx.Target.Count <= 0) return;  
+        battle_manager.camera_controller.SetIntentionPresset(ctx.Self.tf, ctx.Target.Select(x => x.tf).ToList());
+    }
 
     public void SetStep(TurnStep s)
     {
@@ -545,6 +553,7 @@ public abstract class BattleChar : MonoBehaviour, IPointerClickHandler
         if (ctx.Target.Count >= 1) ctx.Target.Clear();
         OnStartTurn();
         OnStartMyTurn?.Invoke(this);
+        battle_manager.camera_controller.SetStartRoundAxis(this);
     }
 
     public virtual void EndRound()

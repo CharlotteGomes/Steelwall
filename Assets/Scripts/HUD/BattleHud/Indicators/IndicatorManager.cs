@@ -55,17 +55,17 @@ public class IndicatorManager : MonoBehaviour
             indicators.Add(ind);
         }
     }
-    public void SelectIndicators(BattleChar[] c)
+    public void SelectIndicators(List<BattleChar> c)
     {
-        for (int i = 0; i < c.Length; i++)
+        for (int i = 0; i < c.Count; i++)
         {
             if (turn_indicator.character == c[i]) { turn_indicator.Select(true); }
             else turn_indicator.Select(false);
-                for (int j = 0; j < indicators.Count; j++)
-                {
-                    if (indicators[j].character == c[i]) { indicators[j].Select(true); continue; }
-                    indicators[j].Select(false);
-                }
+            for (int j = 0; j < indicators.Count; j++)
+            {
+                if (!c.Contains(indicators[j].character)) { indicators[j].Select(false); continue; }
+                if (indicators[j].character == c[i]) { indicators[j].Select(true); continue; }
+            }
         }
     }
 
